@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import { getWeatherdataforCity } from "../api";
+
 // Create context
 const WeatherContext = createContext(null);
 
@@ -12,16 +13,39 @@ export const useWeather = () => {
 export const WeatherProvider = ({ children }) => {
   const [data, setData] = useState(null);
   const [city, setCity] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Dummy fetch function — replace this with real API call
+  // Fetch function with error handling
   const fetchdata = async (cityName) => {
-    console.log("Fetching data for:", cityName);
-    const data = await getWeatherdataforCity(cityName);
-    setData(data);
+    if (!cityName.trim()) {
+      setError("Please enter a city name");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    
+    try {
+      const data = await getWeatherdataforCity(cityName);
+      
+      if (data.error) {
+        setError(data.error.message || "City not found");
+        setData(null);
+      } else {
+        setData(data);
+        setError("");
+      }
+    } catch (err) {
+      setError("Failed to fetch weather data. Please try again.");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <WeatherContext.Provider value={{ data, city, setData, setCity, fetchdata }}>
+    <WeatherContext.Provider value={{ data, city, setData, setCity, fetchdata, loading, error }}>
       {children}
     </WeatherContext.Provider>
   );
